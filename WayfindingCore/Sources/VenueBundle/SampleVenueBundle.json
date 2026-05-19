@@ -1,0 +1,56 @@
+{
+  "venueDefaults": {
+    "n": 1.885,
+    "C0_dBm": -79.35,
+    "sigma2_shadow": 36.0
+  },
+  "zones": {
+    "hallway": {
+      "n": 2.1,
+      "C0_dBm": -78.0,
+      "sigma2_shadow": 42.0
+    }
+  },
+  "beacons": [
+    {
+      "beaconId": "E2C56DB5-DFFB-48D2-B060-D0F5A71096E0-1-1",
+      "x_m": 0.0,
+      "y_m": 0.0,
+      "zone": null,
+      "n": null,
+      "C0_dBm": null,
+      "sigma2_shadow": null,
+      "advertisingIntervalNominal_ns": 275000000
+    },
+    {
+      "beaconId": "E2C56DB5-DFFB-48D2-B060-D0F5A71096E0-1-2",
+      "x_m": 10.0,
+      "y_m": 0.0,
+      "zone": null,
+      "n": null,
+      "C0_dBm": null,
+      "sigma2_shadow": null,
+      "advertisingIntervalNominal_ns": 275000000
+    },
+    {
+      "beaconId": "E2C56DB5-DFFB-48D2-B060-D0F5A71096E0-1-3",
+      "x_m": 10.0,
+      "y_m": 10.0,
+      "zone": "hallway",
+      "n": null,
+      "C0_dBm": null,
+      "sigma2_shadow": null,
+      "advertisingIntervalNominal_ns": 275000000
+    },
+    {
+      "beaconId": "E2C56DB5-DFFB-48D2-B060-D0F5A71096E0-1-4",
+      "x_m": 0.0,
+      "y_m": 10.0,
+      "zone": null,
+      "n": 1.7,
+      "C0_dBm": -77.0,
+      "sigma2_shadow": 30.0,
+      "advertisingIntervalNominal_ns": 275000000
+    }
+  ]
+}

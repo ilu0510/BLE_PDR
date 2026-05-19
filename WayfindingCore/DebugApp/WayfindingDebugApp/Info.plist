@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- Required for BLE ranging and background scanning.
+         Displayed to users in the system permission dialog. -->
+    <key>NSBluetoothAlwaysUsageDescription</key>
+    <string>Wayfinding uses Bluetooth to range BLE beacons for indoor positioning.</string>
+
+    <!-- Required for iBeacon ranging (CLLocationManager.startRangingBeacons).
+         iOS requires location permission to range iBeacons even when
+         no GPS is involved, because BLE beacon data can reveal location. -->
+    <key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+    <string>Wayfinding uses your location to provide indoor positioning using BLE beacons. "Always" is needed for background beacon ranging while navigating.</string>
+
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>Wayfinding uses your location to provide indoor positioning using BLE beacons.</string>
+
+    <!-- Required for CoreMotion accelerometer (Layer 2.5 IMU). -->
+    <key>NSMotionUsageDescription</key>
+    <string>Wayfinding uses the accelerometer to determine how you are carrying your phone, improving ranging accuracy.</string>
+
+    <!-- Background modes required:
+         bluetooth-central — keeps BLE scanning alive when app is backgrounded.
+         location          — keeps CLLocationManager ranging active in background.
+    -->
+    <key>UIBackgroundModes</key>
+    <array>
+        <string>bluetooth-central</string>
+        <string>location</string>
+    </array>
+
+    <key>CFBundleDisplayName</key>
+    <string>Wayfinding Debug</string>
+
+    <key>CFBundleIdentifier</key>
+    <string>com.wayfinding.debug</string>
+
+    <key>CFBundleShortVersionString</key>
+    <string>1.0</string>
+
+    <key>CFBundleVersion</key>
+    <string>1</string>
+
+    <key>LSRequiresIPhoneOS</key>
+    <true/>
+
+    <key>UILaunchStoryboardName</key>
+    <string>LaunchScreen</string>
+
+    <key>UIRequiredDeviceCapabilities</key>
+    <array>
+        <string>bluetooth-le</string>
+        <string>armv7</string>
+    </array>
+
+    <key>UISupportedInterfaceOrientations</key>
+    <array>
+        <string>UIInterfaceOrientationPortrait</string>
+        <string>UIInterfaceOrientationLandscapeLeft</string>
+        <string>UIInterfaceOrientationLandscapeRight</string>
+    </array>
+</dict>
+</plist>

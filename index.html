@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Yaw · Pitch · Roll</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0a0a0a; --surface: #141414; --border: #1e1e1e;
+  --accent: #00d4ff; --muted: #555; --font: 'Courier New', Courier, monospace;
+}
+body { background: var(--bg); color: #fff; font-family: var(--font); min-height: 100vh; }
+
+/* ── Overlay ──────────────────────────────────────────── */
+#overlay {
+  position: fixed; inset: 0; background: var(--bg);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 2rem; z-index: 10;
+}
+#overlay h1 { font-size: .9rem; letter-spacing: .45em; color: var(--muted); text-transform: uppercase; }
+#start {
+  border: 2px solid var(--accent); background: none; color: var(--accent);
+  font-family: var(--font); font-size: 1rem; letter-spacing: .25em;
+  padding: .9rem 3.5rem; cursor: pointer; text-transform: uppercase; transition: .15s;
+}
+#start:hover, #start:active { background: var(--accent); color: var(--bg); }
+#note {
+  color: var(--muted); font-size: .72rem; letter-spacing: .08em;
+  text-align: center; max-width: 270px; line-height: 1.75;
+}
+
+/* ── App ──────────────────────────────────────────────── */
+#app {
+  display: none; min-height: 100vh;
+  padding: 2.5rem 2rem; flex-wrap: wrap;
+  gap: 4rem; align-items: center; justify-content: center;
+}
+
+/* ── Metrics ──────────────────────────────────────────── */
+#metrics { display: flex; flex-direction: column; gap: 2.5rem; }
+.m-label { font-size: .6rem; letter-spacing: .35em; color: var(--muted); text-transform: uppercase; margin-bottom: .2rem; }
+.m-row   { display: flex; align-items: baseline; gap: .3rem; }
+.m-val   { font-size: 5.5rem; color: var(--accent); line-height: 1; min-width: 5.5ch; text-align: right; }
+.m-unit  { color: var(--muted); font-size: 2rem; }
+.bar-track {
+  margin-top: .5rem; height: 3px; background: var(--border);
+  border-radius: 2px; position: relative; overflow: hidden;
+}
+.bar { height: 100%; background: var(--accent); position: absolute; top: 0; border-radius: 2px; }
+/* centre line for signed bars */
+.bar-mid::after {
+  content: ''; position: absolute; left: 50%; top: 0;
+  width: 1px; height: 100%; background: var(--muted);
+}
+
+/* ── Visuals panel ────────────────────────────────────── */
+#visuals { display: flex; flex-direction: column; align-items: center; gap: 3rem; }
+
+/* 3D Phone */
+#scene { perspective: 700px; width: 128px; height: 248px; }
+#phone {
+  width: 100%; height: 100%; transform-style: preserve-3d;
+  will-change: transform; transition: transform .06s linear;
+  transform: rotateX(0deg) rotateZ(0deg);
+}
+.face {
+  position: absolute; inset: 0; border-radius: 22px;
+  background: var(--surface); border: 2px solid var(--accent);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
+  box-shadow: 0 0 30px #00d4ff18, inset 0 0 20px #00000040;
+}
+.notch { width: 50px; height: 12px; background: var(--border); border-radius: 0 0 8px 8px; position: absolute; top: 0; }
+.sl    { width: 56%; height: 2px; background: #ffffff08; border-radius: 1px; }
+.home  { width: 30px; height: 30px; border: 2px solid var(--border); border-radius: 50%; position: absolute; bottom: 10px; }
+
+/* Compass */
+#cmp-wrap { position: relative; width: 152px; height: 152px; }
+#cmp-wrap svg { width: 100%; height: 100%; overflow: visible; }
+.cl { fill: var(--muted); font-family: var(--font); font-size: 10px; text-anchor: middle; dominant-baseline: middle; }
+.cl-n { fill: var(--accent); }
+
+/* ── Responsive ───────────────────────────────────────── */
+@media (max-width: 640px) {
+  #app { flex-direction: column; gap: 2.5rem; padding: 1.5rem 1rem; }
+  .m-val { font-size: 4rem; }
+  #scene { width: 100px; height: 194px; }
+  #cmp-wrap { width: 130px; height: 130px; }
+}
+</style>
+</head>
+<body>
+
+<div id="overlay">
+  <h1>Yaw &middot; Pitch &middot; Roll</h1>
+  <button id="start">Start</button>
+  <p id="note">Tap to enable motion sensor access.<br>Requires iOS 13+ Safari over HTTPS.</p>
+</div>
+
+<div id="app">
+  <div id="metrics">
+
+    <div>
+      <div class="m-label">Yaw / Heading</div>
+      <div class="m-row"><span class="m-val" id="vy">---</span><span class="m-unit">°</span></div>
+      <div class="bar-track">
+        <div class="bar" id="by" style="left:0;width:0"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="m-label">Pitch / Front–Back</div>
+      <div class="m-row"><span class="m-val" id="vp">---</span><span class="m-unit">°</span></div>
+      <div class="bar-track bar-mid">
+        <div class="bar" id="bp" style="left:50%;width:0"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="m-label">Roll / Left–Right</div>
+      <div class="m-row"><span class="m-val" id="vr">---</span><span class="m-unit">°</span></div>
+      <div class="bar-track bar-mid">
+        <div class="bar" id="br" style="left:50%;width:0"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <div id="visuals">
+
+    <div id="scene">
+      <div id="phone">
+        <div class="face">
+          <div class="notch"></div>
+          <div class="sl"></div>
+          <div class="sl"></div>
+          <div class="sl" style="width:35%"></div>
+          <div class="home"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="cmp-wrap">
+      <svg viewBox="0 0 152 152">
+        <circle cx="76" cy="76" r="74" fill="#141414" stroke="#1e1e1e" stroke-width="1.5"/>
+        <circle cx="76" cy="76" r="62" fill="none" stroke="#1a1a1a" stroke-width="1"/>
+        <circle cx="76" cy="76" r="46" fill="none" stroke="#1a1a1a" stroke-width="1"/>
+        <line x1="76" y1="4"   x2="76" y2="16"  stroke="#2e2e2e" stroke-width="1.5"/>
+        <line x1="76" y1="136" x2="76" y2="148" stroke="#2e2e2e" stroke-width="1.5"/>
+        <line x1="4"  y1="76"  x2="16" y2="76"  stroke="#2e2e2e" stroke-width="1.5"/>
+        <line x1="136" y1="76" x2="148" y2="76" stroke="#2e2e2e" stroke-width="1.5"/>
+        <line x1="130" y1="22" x2="124" y2="28" stroke="#222" stroke-width="1"/>
+        <line x1="22"  y1="22" x2="28"  y2="28" stroke="#222" stroke-width="1"/>
+        <line x1="22"  y1="130" x2="28" y2="124" stroke="#222" stroke-width="1"/>
+        <line x1="130" y1="130" x2="124" y2="124" stroke="#222" stroke-width="1"/>
+        <text class="cl cl-n" x="76" y="24">N</text>
+        <text class="cl" x="76" y="130">S</text>
+        <text class="cl" x="22" y="77">W</text>
+        <text class="cl" x="130" y="77">E</text>
+        <g id="arrow">
+          <polygon points="76,18 71,76 81,76" fill="#00d4ff"/>
+          <polygon points="76,134 71,76 81,76" fill="#2a2a2a"/>
+          <circle cx="76" cy="76" r="5.5" fill="#0a0a0a" stroke="#00d4ff" stroke-width="2"/>
+        </g>
+      </svg>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var ALPHA = 0.15; // EMA smoothing — lower = smoother but more lag
+
+  var sy = 0, sp = 0, sr = 0, first = true;
+
+  var elOverlay = document.getElementById('overlay');
+  var elApp     = document.getElementById('app');
+  var elNote    = document.getElementById('note');
+
+  var elVy = document.getElementById('vy');
+  var elVp = document.getElementById('vp');
+  var elVr = document.getElementById('vr');
+  var elBy = document.getElementById('by');
+  var elBp = document.getElementById('bp');
+  var elBr = document.getElementById('br');
+  var elPhone = document.getElementById('phone');
+  var elArrow = document.getElementById('arrow');
+
+  function ema(prev, next) { return prev + ALPHA * (next - prev); }
+
+  // EMA for angles that wrap at ±180 — takes shortest arc
+  function emaAngle(prev, next) {
+    var d = next - prev;
+    if (d >  180) d -= 360;
+    if (d < -180) d += 360;
+    return prev + ALPHA * d;
+  }
+
+  function fmt(v, signed) {
+    var s = v.toFixed(1);
+    if (signed && v >= 0) s = '+' + s;
+    return s;
+  }
+
+  // Render a centered bar: value in [-max, +max] → bar grows left or right from 50%
+  function centerBar(el, v, max) {
+    var pct = Math.min(Math.abs(v) / max * 50, 50);
+    if (v >= 0) {
+      el.style.left  = '50%';
+      el.style.width = pct + '%';
+    } else {
+      el.style.left  = (50 - pct) + '%';
+      el.style.width = pct + '%';
+    }
+  }
+
+  function onOrientation(e) {
+    // Prefer webkitCompassHeading (iOS — degrees CW from true north, 0-360).
+    // Fall back to alpha (most browsers — degrees CCW, so invert to get CW).
+    var rawY = (e.webkitCompassHeading != null)
+      ? e.webkitCompassHeading
+      : (360 - (e.alpha || 0)) % 360;
+
+    var rawP = e.beta  != null ? e.beta  : 0; // -180 to 180
+    var rawR = e.gamma != null ? e.gamma : 0; // -90  to 90
+
+    if (first) {
+      sy = rawY; sp = rawP; sr = rawR; first = false;
+    } else {
+      sy = emaAngle(sy, rawY);
+      sp = ema(sp, rawP);
+      sr = ema(sr, rawR);
+    }
+    sy = ((sy % 360) + 360) % 360;
+
+    // ── Numeric readouts ─────────────────────────────
+    elVy.textContent = sy.toFixed(1);
+    elVp.textContent = fmt(sp, true);
+    elVr.textContent = fmt(sr, true);
+
+    // ── Progress bars ────────────────────────────────
+    // Yaw: 0-360 left-to-right
+    elBy.style.left  = '0';
+    elBy.style.width = (sy / 360 * 100).toFixed(2) + '%';
+    // Pitch / Roll: centred, signed
+    centerBar(elBp, sp, 180);
+    centerBar(elBr, sr, 90);
+
+    // ── 3D phone ─────────────────────────────────────
+    // Offset beta by 90 so the phone appears face-on when held upright (beta≈90).
+    // rotateZ uses gamma directly; positive gamma = right side down = CW tilt.
+    elPhone.style.transform =
+      'rotateX(' + (90 - sp).toFixed(2) + 'deg) ' +
+      'rotateZ(' + sr.toFixed(2) + 'deg)';
+
+    // ── Compass needle ───────────────────────────────
+    // Rotate by -heading so the N tip always points toward true north on screen.
+    // At heading=90 (facing east), north is 90° CCW → rotate(-90).
+    elArrow.setAttribute('transform', 'rotate(' + (-sy).toFixed(2) + ',76,76)');
+  }
+
+  function attach() {
+    window.addEventListener('deviceorientation', onOrientation, true);
+    elOverlay.style.display = 'none';
+    elApp.style.display = 'flex';
+  }
+
+  document.getElementById('start').addEventListener('click', function () {
+    if (typeof DeviceOrientationEvent !== 'undefined' &&
+        typeof DeviceOrientationEvent.requestPermission === 'function') {
+      // iOS 13+ requires explicit permission; MUST be called from a user gesture.
+      DeviceOrientationEvent.requestPermission()
+        .then(function (state) {
+          if (state === 'granted') {
+            attach();
+          } else {
+            elNote.style.color = '#ff4455';
+            elNote.textContent =
+              'Permission denied. Go to Settings → Safari → ' +
+              'Motion & Orientation Access and enable it, then reload this page.';
+          }
+        })
+        .catch(function (err) {
+          elNote.style.color = '#ff4455';
+          elNote.textContent = 'Error requesting permission: ' + err.message;
+        });
+    } else {
+      // Non-iOS browser or older iOS — attach listener directly.
+      attach();
+    }
+  });
+
+}());
+</script>
+</body>
+</html>
